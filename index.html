@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>像素裂隙 · PIXEL RIFT</title>
+<link rel="stylesheet" href="src/styles/main.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="world" width="480" height="270"></canvas>
+  <canvas id="ui"></canvas>
+
+  <!-- ========== DOM 页面层：菜单/选关/设置/帮助/画廊（仿星际防线TD 的页面路由架构）
+       canvas 只负责战斗与特效预览，页面交互走原生控件，彻底消灭"点击判定错位" ========== -->
+  <section id="pg-menu" class="page">
+    <div class="pg-wrap">
+      <header class="pg-logo">
+        <h1>PIXEL RIFT</h1>
+        <p>像 素 裂 隙 · 元 素 秘 术 师</p>
+      </header>
+      <div class="pg-stats" id="menuStats"></div>
+      <nav class="pg-nav" id="menuNav"></nav>
+      <div class="pg-diffrow" id="menuDiff"></div>
+      <footer class="pg-foot" id="menuFoot"></footer>
+    </div>
+  </section>
+
+  <section id="pg-campaign" class="page">
+    <div class="pg-wrap pg-panel pg-panel-wide">
+      <div class="pg-head">
+        <h2>主 线 关 卡</h2>
+        <button class="pr-btn pr-btn-sm" data-back>返回</button>
+      </div>
+      <p class="pg-sub">每关 3 波 · 强度逐关递增 · 通关解锁下一关</p>
+      <div id="campaignBody"></div>
+    </div>
+  </section>
+
+  <section id="pg-settings" class="page">
+    <div class="pg-wrap pg-panel">
+      <div class="pg-head">
+        <h2>设 置</h2>
+        <button class="pr-btn pr-btn-sm" data-back>返回</button>
+      </div>
+      <div id="settingsBody"></div>
+    </div>
+  </section>
+
+  <section id="pg-help" class="page">
+    <div class="pg-wrap pg-panel pg-panel-wide">
+      <div class="pg-head">
+        <h2>操 作 说 明</h2>
+        <button class="pr-btn pr-btn-sm" data-back>返回</button>
+      </div>
+      <div id="helpBody"></div>
+    </div>
+  </section>
+
+  <section id="pg-weapon" class="page">
+    <div class="pg-wrap pg-panel pg-panel-wide pg-panel-top">
+      <div class="pg-head">
+        <h2>选 择 武 器</h2>
+        <button class="pr-btn pr-btn-sm" data-back>返回</button>
+      </div>
+      <p class="pg-sub" id="weaponHead"></p>
+      <div id="weaponBody"></div>
+      <div class="wp-foot"><button class="pr-btn pr-btn-primary" id="btnWeaponGo">开 始 战 斗</button></div>
+    </div>
+  </section>
+
+  <section id="pg-gallery" class="page">
+    <div class="pg-wrap pg-panel pg-panel-wide pg-panel-top">
+      <div class="pg-head">
+        <h2>特 效 画 廊</h2>
+        <button class="pr-btn pr-btn-sm" data-back>返回</button>
+      </div>
+      <p class="pg-sub">84 个纯程序化特效 · 点击列表切换预览 · 预览画面在下方画布</p>
+      <div id="galleryBody"></div>
+    </div>
+  </section>
+
+  <section id="pg-honor" class="page">
+    <div class="pg-wrap pg-panel pg-panel-wide pg-panel-top">
+      <div class="pg-head">
+        <h2>荣 誉 墙</h2>
+        <button class="pr-btn pr-btn-sm" data-back>返回</button>
+      </div>
+      <div class="honor-progress" id="honorProgress"></div>
+      <div class="honor-tabs" id="honorTabs"></div>
+      <div class="honor-grid" id="honorGrid"></div>
+    </div>
+  </section>
+
+  <section id="pg-saves" class="page">
+    <div class="pg-wrap pg-panel pg-panel-wide pg-panel-top">
+      <div class="pg-head">
+        <h2>无 尽 存 档</h2>
+        <button class="pr-btn pr-btn-sm" data-back>返回</button>
+      </div>
+      <p class="pg-sub">每局自动存档 · 可打开旧局 / 新开 / 重命名 / 删除 / 下载 / 上传</p>
+      <div class="saves-bar" id="savesBar"></div>
+      <div id="savesMsg" class="saves-msg"></div>
+      <div class="saves-grid" id="savesGrid"></div>
+      <div class="saves-tip">存档与账号资产分开保存；打开旧档会把该局的进度、装备与场上敌人一并恢复。</div>
+      <input type="file" id="savesFile" accept=".json,application/json" style="display:none">
+      <input type="file" id="savesFileAll" accept=".json,application/json" style="display:none">
+    </div>
+  </section>
+
+  <section id="pg-shop" class="page">
+    <div class="pg-wrap pg-panel pg-panel-wide pg-panel-top">
+      <div class="pg-head">
+        <h2>裂 隙 商 城</h2>
+        <button class="pr-btn pr-btn-sm" data-back>返回</button>
+      </div>
+      <p class="pg-sub">用账号金币解锁新武器 · 购买账号永久强化</p>
+      <div class="shop-coin" id="shopCoin"></div>
+      <div id="shopBody"></div>
+    </div>
+  </section>
+
+  <div id="boot">
+    <div class="boot-title">PIXEL RIFT</div>
+    <div class="boot-sub">像 素 裂 隙 · 元 素 秘 术 师</div>
+    <div class="boot-hint">点击任意位置 · 唤醒声音</div>
+  </div>
+</div>
+
+<!-- ========== 核心层 ========== -->
+<script src="src/core/namespace.js"></script>
+<script src="src/core/math.js"></script>
+<script src="src/core/palette.js"></script>
+<script src="src/core/painter.js"></script>
+<script src="src/core/audio.js"></script>
+<script src="src/core/input.js"></script>
+<script src="src/core/grid.js"></script>
+<script src="src/core/art.js"></script>
+<script src="src/game/fxbind.js"></script>
+
+<!-- ========== 特效层（对应 pixelfx 244 特效目录） ========== -->
+<script src="src/fx/particles.js"></script>
+<script src="src/fx/fxlib.js"></script>
+
+<!-- ========== 游戏层 ========== -->
+<script src="src/game/camera.js"></script>
+<script src="src/game/arena.js"></script>
+<script src="src/game/player.js"></script>
+<script src="src/game/enemies.js"></script>
+<script src="src/game/projectiles.js"></script>
+<script src="src/game/pickups.js"></script>
+<script src="src/game/companions.js"></script>
+<script src="src/game/upgrades.js"></script>
+<script src="src/game/achievements.js"></script>
+<script src="src/game/save.js"></script>
+<script src="src/game/saveslots.js"></script>
+<script src="src/game/weapons.js"></script>
+<script src="src/game/skills.js"></script>
+<script src="src/game/summon.js"></script>
+<script src="src/game/waves.js"></script>
+<script src="src/game/hud.js"></script>
+<script src="src/game/gallery.js"></script>
+<script src="src/game/lights.js"></script>
+<script src="src/ui/router.js"></script>
+<script src="src/game/game.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
